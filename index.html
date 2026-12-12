@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1457a6">
+<title>Catatan Transaksi</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--blue:#1457a6;--bg:#f3f6fb;--ink:#172334;--muted:#66758a;--line:#e5eaf1;--green:#138451;--red:#c33d45}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:linear-gradient(135deg,#1457a6,#2679d5);color:white;padding:22px 18px 24px;border-radius:0 0 24px 24px}
+header h1{margin:0;font-size:23px}header p{margin:5px 0 0;color:#dceaff;font-size:13px}
+main{max-width:720px;margin:auto;padding:15px 14px 92px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:-2px}
+.card{background:white;border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 3px 12px #152b4510}
+.kicker{color:var(--muted);font-size:12px}.metric{font-size:19px;font-weight:750;margin-top:7px;overflow-wrap:anywhere}
+.green{color:var(--green)}.red{color:var(--red)}
+.section-title{display:flex;align-items:center;justify-content:space-between;margin:22px 2px 10px;font-weight:750;font-size:17px}
+button{border:0;border-radius:12px;padding:11px 14px;background:var(--blue);color:white;font-weight:650;font-size:14px;cursor:pointer}
+button.secondary{background:#eaf1fb;color:var(--blue)}button.danger{background:#fff0f0;color:var(--red)}button.small{padding:8px 10px;font-size:12px}
+.tabs{position:fixed;z-index:5;bottom:0;left:0;right:0;background:#ffffffed;backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;justify-content:center;padding:8px 5px calc(8px + env(safe-area-inset-bottom))}
+.tabs button{flex:1;max-width:180px;background:transparent;color:var(--muted);padding:8px 4px;font-size:12px}.tabs button.active{color:var(--blue);background:#eaf2ff}
+.view{display:none}.view.active{display:block}
+.item{background:white;border:1px solid var(--line);border-radius:15px;padding:13px;margin-bottom:9px}
+.itemtop{display:flex;justify-content:space-between;gap:8px}.name{font-weight:750}.sub{color:var(--muted);font-size:12px;margin-top:4px}
+.amount{font-weight:750;text-align:right}.pill{display:inline-block;border-radius:20px;padding:4px 8px;font-size:11px;background:#e9f7ef;color:var(--green);margin-top:7px}.pill.unpaid{background:#fff3df;color:#9b5b00}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}
+form{display:grid;gap:12px}label{display:grid;gap:6px;font-size:13px;font-weight:650}input,select,textarea{width:100%;padding:12px;border:1px solid #d9e1ec;border-radius:11px;background:white;color:var(--ink);font:16px inherit}
+input:focus,select:focus{outline:2px solid #b9d4fb;border-color:var(--blue)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:15px;margin-bottom:12px}
+.calc{background:#edf6ff;border-radius:12px;padding:12px;font-size:13px;line-height:1.7}
+.muted{color:var(--muted);font-size:12px;line-height:1.5}
+.empty{text-align:center;color:var(--muted);padding:26px 12px;background:white;border-radius:15px;border:1px dashed #ccd6e3}
+.modal{position:fixed;inset:0;background:#14223588;z-index:10;display:none;align-items:flex-end;justify-content:center}.modal.show{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(24px + env(safe-area-inset-bottom))}
+.sheethead{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.sheet h2{font-size:19px;margin:0}
+hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+@media(min-width:600px){.modal{align-items:center;padding:20px}.sheet{border-radius:22px}}
+</style>
+</head>
+<body>
+<header><h1>Catatan Transaksi</h1><p>Pembukuan sederhana usaha pulsa & top up</p></header>
+<main>
+<section id="home" class="view active">
+ <div class="grid">
+  <div class="card"><div class="kicker">Keuntungan transaksi</div><div class="metric green" id="profit">Rp0</div></div>
+  <div class="card"><div class="kicker">Pengeluaran usaha</div><div class="metric red" id="expenses">Rp0</div></div>
+  <div class="card"><div class="kicker">Keuntungan bersih</div><div class="metric" id="net">Rp0</div></div>
+  <div class="card"><div class="kicker">Belum lunas</div><div class="metric" id="unpaid">0</div></div>
+ </div>
+ <div class="section-title">Transaksi terbaru <button class="small" onclick="openTx()">+ Tambah</button></div>
+ <div id="recent"></div>
+ <p class="muted">Semua data disimpan di iPhone ini. Tidak perlu login atau internet setelah aplikasi berhasil dibuka dan dipasang.</p>
+</section>
+<section id="transactions" class="view">
+ <div class="section-title">Riwayat transaksi <button class="small" onclick="openTx()">+ Tambah</button></div>
+ <label style="margin-bottom:12px">Cari nama pelanggan<input id="search" placeholder="Ketik nama pelanggan..." oninput="renderTx()"></label>
+ <div id="txlist"></div>
+</section>
+<section id="expensesView" class="view">
+ <div class="section-title">Pengeluaran usaha <button class="small" onclick="openExpense()">+ Tambah</button></div>
+ <div class="card" style="margin-bottom:12px"><div class="kicker">Total pengeluaran tercatat</div><div class="metric red" id="expenseTotal">Rp0</div></div>
+ <div id="expenseList"></div>
+</section>
+<section id="report" class="view">
+ <div class="section-title">Laporan keuangan</div>
+ <div class="panel" id="reportData"></div>
+ <div class="panel">
+  <b>Rumus perhitungan</b>
+  <p class="muted">Keuntungan transaksi = nominal yang dibayar pelanggan + biaya administrasi + denda − modal yang Anda bayarkan ke penyedia.</p>
+  <p class="muted">Keuntungan bersih = total keuntungan transaksi − pengeluaran operasional.</p>
+  <p class="muted">Denda dihitung per hari kalender sejak sehari setelah tanggal jatuh tempo sampai tanggal pembayaran. Jika belum lunas, perhitungan berjalan sampai hari ini.</p>
+ </div>
+ <div class="panel">
+  <b>Cadangkan data</b><p class="muted">Simpan salinan data transaksi sebagai file JSON agar tidak hilang jika iPhone berganti atau aplikasi dihapus.</p>
+  <div class="actions"><button onclick="exportData()">Unduh cadangan</button><label class="secondary" style="display:inline-flex;align-items:center;justify-content:center;padding:10px 12px;border-radius:12px;background:#eaf1fb;color:#1457a6">Pulihkan cadangan<input type="file" accept="application/json,.json" style="display:none" onchange="importData(event)"></label></div>
+ </div>
+</section>
+</main>
+<nav class="tabs">
+ <button class="active" onclick="showTab('home',this)">⌂<br>Beranda</button>
+ <button onclick="showTab('transactions',this)">▤<br>Transaksi</button>
+ <button onclick="showTab('expensesView',this)">−<br>Pengeluaran</button>
+ <button onclick="showTab('report',this)">▥<br>Laporan</button>
+</nav>
+
+<div class="modal" id="txModal"><div class="sheet">
+ <div class="sheethead"><h2 id="txTitle">Tambah transaksi</h2><button class="secondary small" onclick="closeModal('txModal')">Tutup</button></div>
+ <form id="txForm">
+  <input type="hidden" id="txId">
+  <label>Nama pelanggan<input id="customer" required placeholder="Nama orang"></label>
+  <label>Jenis transaksi<select id="type"><option>Pulsa</option><option>Token listrik</option><option>Top up e-wallet</option><option>Voucher game</option><option>Lainnya</option></select></label>
+  <div class="two"><label>Tanggal transaksi<input id="txDate" type="date" required></label><label>Nominal transaksi (Rp)<input id="amount" inputmode="numeric" type="number" min="0" required placeholder="Contoh: 50000"></label></div>
+  <div class="two"><label>Biaya administrasi (Rp)<input id="admin" type="number" inputmode="numeric" min="0" value="0"></label><label>Modal ke penyedia (Rp)<input id="cost" type="number" inputmode="numeric" min="0" value="0"></label></div>
+  <div class="calc" id="profitPreview">Perkiraan keuntungan: Rp0</div>
+  <label><span><input id="hasDue" type="checkbox" style="width:auto;vertical-align:middle"> Transaksi belum dibayar / punya jatuh tempo</span></label>
+  <div id="dueFields" style="display:none;gap:12px">
+   <div class="two"><label>Jatuh tempo<input id="dueDate" type="date"></label><label>Denda per hari (Rp)<input id="dailyPenalty" type="number" inputmode="numeric" min="0" value="1000"></label></div>
+   <label>Status pembayaran<select id="paid"><option value="no">Belum lunas</option><option value="yes">Sudah lunas</option></select></label>
+   <label id="paidDateWrap" style="display:none">Tanggal dibayar<input id="paidDate" type="date"></label>
+  </div>
+  <div class="actions"><button type="submit" style="flex:1">Simpan transaksi</button><button type="button" class="secondary" onclick="closeModal('txModal')">Batal</button></div>
+ </form>
+</div></div>
+
+<div class="modal" id="expenseModal"><div class="sheet">
+ <div class="sheethead"><h2 id="expenseTitle">Tambah pengeluaran</h2><button class="secondary small" onclick="closeModal('expenseModal')">Tutup</button></div>
+ <form id="expenseForm">
+  <input type="hidden" id="expenseId">
+  <label>Keterangan pengeluaran<input id="expenseName" required placeholder="Contoh: bensin, internet, perlengkapan"></label>
+  <div class="two"><label>Tanggal<input id="expenseDate" type="date" required></label><label>Jumlah (Rp)<input id="expenseAmount" type="number" inputmode="numeric" min="0" required></label></div>
+  <div class="actions"><button type="submit" style="flex:1">Simpan pengeluaran</button><button type="button" class="secondary" onclick="closeModal('expenseModal')">Batal</button></div>
+ </form>
+</div></div>
+<script>
+const $=id=>document.getElementById(id);
+const today=()=>new Date().toLocaleDateString('en-CA');
+const rupiah=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(n)||0);
+const load=(k)=>{try{return JSON.parse(localStorage.getItem(k)||'[]')}catch{return []}};
+let txs=load('ct-transactions'), exps=load('ct-expenses');
+const save=()=>{localStorage.setItem('ct-transactions',JSON.stringify(txs));localStorage.setItem('ct-expenses',JSON.stringify(exps));render()};
+const daysBetween=(a,b)=>{if(!a||!b)return 0;const [ay,am,ad]=a.split('-').map(Number),[by,bm,bd]=b.split('-').map(Number);return Math.max(0,Math.round((Date.UTC(by,bm-1,bd)-Date.UTC(ay,am-1,ad))/86400000))};
+const lateDays=t=>t.dueDate?daysBetween(t.dueDate,t.paidDate||today()):0;
+const penalty=t=>lateDays(t)*(Number(t.dailyPenalty)||0);
+const txProfit=t=>Number(t.amount||0)+Number(t.admin||0)+penalty(t)-Number(t.cost||0);
+function showTab(id,btn){document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));$(id).classList.add('active');document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');render()}
+function openTx(id){const t=txs.find(x=>x.id===id);$('txForm').reset();$('txId').value=t?.id||'';$('txTitle').textContent=t?'Edit transaksi':'Tambah transaksi';$('customer').value=t?.customer||'';$('type').value=t?.type||'Pulsa';$('txDate').value=t?.txDate||today();$('amount').value=t?.amount??'';$('admin').value=t?.admin??0;$('cost').value=t?.cost??0;$('hasDue').checked=!!t?.dueDate;$('dueDate').value=t?.dueDate||today();$('dailyPenalty').value=t?.dailyPenalty??1000;$('paid').value=t?.paidDate?'yes':'no';$('paidDate').value=t?.paidDate||today();toggleDue();preview();$('txModal').classList.add('show')}
+function openExpense(id){const e=exps.find(x=>x.id===id);$('expenseForm').reset();$('expenseId').value=e?.id||'';$('expenseTitle').textContent=e?'Edit pengeluaran':'Tambah pengeluaran';$('expenseName').value=e?.name||'';$('expenseDate').value=e?.date||today();$('expenseAmount').value=e?.amount??'';$('expenseModal').classList.add('show')}
+function closeModal(id){$(id).classList.remove('show')}
+function toggleDue(){$('dueFields').style.display=$('hasDue').checked?'grid':'none';$('paidDateWrap').style.display=$('paid').value==='yes'&&$('hasDue').checked?'grid':'none'}
+function preview(){const val=Number($('amount').value||0)+Number($('admin').value||0)-Number($('cost').value||0);$('profitPreview').textContent='Perkiraan keuntungan sebelum denda: '+rupiah(val)}
+$('hasDue').addEventListener('change',toggleDue);$('paid').addEventListener('change',toggleDue);['amount','admin','cost'].forEach(id=>$(id).addEventListener('input',preview));
+$('txForm').addEventListener('submit',e=>{e.preventDefault();const id=$('txId').value||crypto.randomUUID();const old=txs.find(x=>x.id===id);const due=$('hasDue').checked;const obj={id,customer:$('customer').value.trim(),type:$('type').value,txDate:$('txDate').value,amount:Number($('amount').value),admin:Number($('admin').value||0),cost:Number($('cost').value||0),dueDate:due?$('dueDate').value:'',dailyPenalty:due?Number($('dailyPenalty').value||0):0,paidDate:due&&$('paid').value==='yes'?($('paidDate').value||today()):''};if(old)txs=txs.map(x=>x.id===id?obj:x);else txs.unshift(obj);closeModal('txModal');save()});
+$('expenseForm').addEventListener('submit',e=>{e.preventDefault();const id=$('expenseId').value||crypto.randomUUID();const obj={id,name:$('expenseName').value.trim(),date:$('expenseDate').value,amount:Number($('expenseAmount').value)};if(exps.some(x=>x.id===id))exps=exps.map(x=>x.id===id?obj:x);else exps.unshift(obj);closeModal('expenseModal');save()});
+function txCard(t){const late=lateDays(t),isPaid=!!t.paidDate;return `<div class="item"><div class="itemtop"><div><div class="name">${esc(t.customer)}</div><div class="sub">${esc(t.type)} · ${fmtDate(t.txDate)}</div><span class="pill ${isPaid?'':'unpaid'}">${isPaid?'Lunas':'Belum lunas'}</span>${late?`<div class="sub" style="color:#c33d45">Terlambat ${late} hari · Denda ${rupiah(penalty(t))}</div>`:''}</div><div class="amount">${rupiah(t.amount)}<div class="sub">Untung ${rupiah(txProfit(t))}</div></div></div><div class="actions"><button class="secondary small" onclick="openTx('${t.id}')">Edit</button>${!isPaid&&t.dueDate?`<button class="small" onclick="markPaid('${t.id}')">Tandai lunas</button>`:''}<button class="danger small" onclick="deleteTx('${t.id}')">Hapus</button></div></div>`}
+function renderTx(){const q=($('search')?.value||'').toLowerCase();const arr=[...txs].filter(t=>t.customer.toLowerCase().includes(q)).sort((a,b)=>b.txDate.localeCompare(a.txDate));$('txlist').innerHTML=arr.length?arr.map(txCard).join(''):'<div class="empty">Belum ada transaksi.</div>'}
+function render(){const profit=txs.reduce((s,t)=>s+txProfit(t),0),expense=exps.reduce((s,e)=>s+e.amount,0),unpaid=txs.filter(t=>!t.paidDate);$('profit').textContent=rupiah(profit);$('expenses').textContent=rupiah(expense);$('net').textContent=rupiah(profit-expense);$('unpaid').textContent=unpaid.length+' transaksi';$('expenseTotal').textContent=rupiah(expense);const latest=[...txs].sort((a,b)=>b.txDate.localeCompare(a.txDate)).slice(0,4);$('recent').innerHTML=latest.length?latest.map(txCard).join(''):'<div class="empty">Belum ada transaksi. Tekan + Tambah untuk mulai mencatat.</div>';renderTx();$('expenseList').innerHTML=exps.length?[...exps].sort((a,b)=>b.date.localeCompare(a.date)).map(e=>`<div class="item"><div class="itemtop"><div><div class="name">${esc(e.name)}</div><div class="sub">${fmtDate(e.date)}</div></div><div class="amount">${rupiah(e.amount)}</div></div><div class="actions"><button class="secondary small" onclick="openExpense('${e.id}')">Edit</button><button class="danger small" onclick="deleteExpense('${e.id}')">Hapus</button></div></div>`).join(''):'<div class="empty">Belum ada pengeluaran.</div>';$('reportData').innerHTML=`<div class="itemtop"><span>Total nominal transaksi</span><b>${rupiah(txs.reduce((s,t)=>s+t.amount,0))}</b></div><hr><div class="itemtop"><span>Biaya administrasi</span><b>${rupiah(txs.reduce((s,t)=>s+t.admin,0))}</b></div><hr><div class="itemtop"><span>Total denda</span><b>${rupiah(txs.reduce((s,t)=>s+penalty(t),0))}</b></div><hr><div class="itemtop"><span>Keuntungan transaksi</span><b class="green">${rupiah(profit)}</b></div><hr><div class="itemtop"><span>Pengeluaran operasional</span><b class="red">${rupiah(expense)}</b></div><hr><div class="itemtop"><b>Keuntungan bersih</b><b>${rupiah(profit-expense)}</b></div><hr><div class="itemtop"><span>Piutang (nominal + admin + denda)</span><b>${rupiah(unpaid.reduce((s,t)=>s+t.amount+t.admin+penalty(t),0))}</b></div>`}
+function markPaid(id){const d=prompt('Tanggal pembayaran (YYYY-MM-DD)',today());if(!d)return;if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){alert('Format tanggal harus YYYY-MM-DD');return}txs=txs.map(t=>t.id===id?{...t,paidDate:d}:t);save()}
+function deleteTx(id){if(confirm('Hapus transaksi ini?')){txs=txs.filter(t=>t.id!==id);save()}}
+function deleteExpense(id){if(confirm('Hapus pengeluaran ini?')){exps=exps.filter(e=>e.id!==id);save()}}
+function fmtDate(s){if(!s)return '-';const [y,m,d]=s.split('-');return `${d}/${m}/${y}`}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function exportData(){const blob=new Blob([JSON.stringify({version:1,transactions:txs,expenses:exps},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='cadangan-catatan-transaksi.json';a.click();URL.revokeObjectURL(a.href)}
+function importData(ev){const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.transactions)||!Array.isArray(d.expenses))throw Error();if(confirm('Pulihkan data? Data saat ini akan diganti.')){txs=d.transactions;exps=d.expenses;save();alert('Cadangan berhasil dipulihkan.')}}catch{alert('File cadangan tidak valid.')}};r.readAsText(f);ev.target.value=''}
+render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>

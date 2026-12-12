@@ -1,0 +1,30 @@
+# Catatan Transaksi — versi PWA offline
+
+Aplikasi pencatatan transaksi untuk usaha pulsa, token listrik, voucher, dan top up e-wallet.
+
+## Fitur
+- Dashboard keuntungan transaksi, pengeluaran, keuntungan bersih, dan jumlah transaksi belum lunas.
+- Catatan transaksi: nama pelanggan, jenis, tanggal, nominal, admin, modal, jatuh tempo, status pembayaran, dan denda harian.
+- Denda otomatis memakai hari kalender. Hari keterlambatan dimulai sehari setelah jatuh tempo; jika belum lunas dihitung sampai hari ini, jika lunas dihitung sampai tanggal pembayaran.
+- Catatan pengeluaran operasional.
+- Riwayat dapat dicari, diedit, ditandai lunas, dan dihapus.
+- Ekspor/impor cadangan JSON.
+- Data tersimpan lokal di browser iPhone (localStorage); tidak dikirim ke server.
+
+## Rumus
+Keuntungan transaksi = nominal transaksi + biaya administrasi + denda - modal ke penyedia.
+Keuntungan bersih = total keuntungan transaksi - pengeluaran operasional.
+Piutang = nominal transaksi + biaya administrasi + denda untuk transaksi belum lunas.
+
+## Cara memasang di iPhone
+PWA perlu dibuka dari alamat HTTPS agar Safari mengizinkan pemasangan dan service worker offline.
+1. Unggah semua file dalam folder ini ke hosting statis HTTPS (misalnya GitHub Pages atau Netlify).
+2. Buka URL situs tersebut menggunakan Safari di iPhone.
+3. Tekan tombol Share/Bagikan di Safari.
+4. Pilih **Add to Home Screen / Tambahkan ke Layar Utama**.
+5. Buka ikon Catatan Transaksi dari layar utama. Buka sekali saat online agar file aplikasi tersimpan untuk penggunaan offline.
+
+Tidak ada login, backend, atau sinkronisasi. Untuk menjaga data, gunakan menu Laporan > Unduh cadangan secara berkala. Data browser dapat hilang jika data situs dihapus atau aplikasi/browser di-reset.
+
+## Catatan
+Paket ini adalah aplikasi web siap-hosting, bukan IPA App Store. Hosting statis dapat gratis pada layanan yang menyediakan HTTPS. Untuk bantuan publikasi, ikuti petunjuk layanan hosting yang dipilih.
