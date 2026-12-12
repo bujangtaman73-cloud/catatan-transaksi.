@@ -1,1 +1,1 @@
-# catatan-transaksi.
+# catatan-transaksi
